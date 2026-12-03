@@ -64,6 +64,12 @@
     by default) and mails you every day they are wrong, plus once more when they are right again.
     Any config key can be added to the list.
 
+- q: Can it check that a test server runs as staging?
+  a: >
+    Yes. Set API_KEY_ALERT_ENVIRONMENT_CHECK=true and API_KEY_ALERT_EXPECTED_ENV=staging on the test
+    server. The daily check then mails you while APP_ENV is anything but staging, production
+    included, and while APP_DEBUG is on.
+
 - q: Can it tell me when an API key is missing on a server?
   a: >
     Yes. Set API_KEY_ALERT_REQUIRED_CHECK=true and list the keys under required.keys in the config,

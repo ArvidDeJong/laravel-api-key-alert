@@ -27,6 +27,20 @@ Every daily check that still finds a wrong value mails again, so the reminder ke
 is fixed. Once everything is right you get one more mail saying so. The mail names each setting with
 its actual and its expected value, and tells you to run `php artisan config:clear` after the fix.
 
+## On a staging server
+
+A test server should run as `staging`, not as `production`: as `production` it may send real mails,
+take real payments or end up in search engines. Set the expected value next to the switch:
+
+```dotenv
+API_KEY_ALERT_ENVIRONMENT_CHECK=true
+API_KEY_ALERT_EXPECTED_ENV=staging
+```
+
+Now the check mails while `APP_ENV` is anything but `staging`, `production` included, and it still
+expects `APP_DEBUG=false`. The value is set by hand on purpose: the package does not derive it from
+the domain name, see [What it does not catch](#what-it-does-not-catch).
+
 ## Changing the expected values
 
 Publish the config and edit `environment.expected`. Any config key works, and the comparison is
@@ -37,7 +51,7 @@ strict:
     'check' => (bool) env('API_KEY_ALERT_ENVIRONMENT_CHECK', false),
     'expected' => [
         'app.debug' => false,
-        'app.env' => 'production',
+        'app.env' => env('API_KEY_ALERT_EXPECTED_ENV') ?: 'production',
         'mail.default' => 'ses',
     ],
 ],

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `API_KEY_ALERT_EXPECTED_ENV` sets the `APP_ENV` the environment check expects (default
+  `production`), so a test server checks for `staging` without publishing the config:
+  `API_KEY_ALERT_ENVIRONMENT_CHECK=true` and `API_KEY_ALERT_EXPECTED_ENV=staging`.
+- Documentation: "On a staging server" on the environment check page, a FAQ answer, and the
+  variable on the configuration page.
+
 ## [1.2.0] - 2026-11-25
 
 ### Added

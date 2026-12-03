@@ -49,6 +49,8 @@ return [
     | the .env of the server where these values must hold. Every daily check
     | that still finds a wrong value mails again, and one mail follows once
     | everything is right. The alert uses the service name "environment".
+    | On a staging server set API_KEY_ALERT_EXPECTED_ENV=staging, so the check
+    | expects that instead of "production".
     |
     */
 
@@ -56,7 +58,7 @@ return [
         'check' => (bool) env('API_KEY_ALERT_ENVIRONMENT_CHECK', false),
         'expected' => [
             'app.debug' => false,
-            'app.env' => 'production',
+            'app.env' => env('API_KEY_ALERT_EXPECTED_ENV') ?: 'production',
         ],
     ],
 

@@ -45,7 +45,8 @@ guard or check fires `ApiKeyRecovered`, mails once and resets the window.
 ## Environment check
 
 `API_KEY_ALERT_ENVIRONMENT_CHECK=true` makes the daily check compare config keys with expected
-values (`app.debug` => false, `app.env` => 'production' by default; edit `environment.expected` in
+values (`app.debug` => false, `app.env` => 'production' by default, or the value of
+`API_KEY_ALERT_EXPECTED_ENV`, such as `staging` on a test server; edit `environment.expected` in
 the published config to add keys, the comparison is strict). A wrong value mails
 `EnvironmentFailedMail` on every daily check until it is fixed, then `EnvironmentRecoveredMail` once.
 The alert is the service `environment`, so `isFailing('environment')`, `failure('environment')` and

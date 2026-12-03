@@ -140,3 +140,31 @@ it('schedules the check for the environment check alone', function () {
 
     expect($commands)->toHaveCount(1);
 });
+
+it('expects the APP_ENV from API_KEY_ALERT_EXPECTED_ENV, and production without it', function () {
+    $expected = function (?string $value): array {
+        $value === null ? putenv('API_KEY_ALERT_EXPECTED_ENV') : putenv("API_KEY_ALERT_EXPECTED_ENV={$value}");
+
+        try {
+            return (require apiKeyAlertRoot('config/api-key-alert.php'))['environment']['expected'];
+        } finally {
+            putenv('API_KEY_ALERT_EXPECTED_ENV');
+        }
+    };
+
+    expect($expected(null))->toBe(['app.debug' => false, 'app.env' => 'production'])
+        ->and($expected(''))->toBe(['app.debug' => false, 'app.env' => 'production'])
+        ->and($expected('staging'))->toBe(['app.debug' => false, 'app.env' => 'staging']);
+
+    // A test server that runs as production is exactly what the staging expectation catches.
+    config(['api-key-alert.environment.expected' => $expected('staging')]);
+
+    $result = ApiKeyAlert::checkEnvironment();
+
+    expect($result->status)->toBe(CheckStatus::Failed)
+        ->and($result->detail)->toBe('app.env is "production", expected "staging"');
+
+    config(['app.env' => 'staging']);
+
+    expect(ApiKeyAlert::checkEnvironment()->status)->toBe(CheckStatus::Ok);
+});

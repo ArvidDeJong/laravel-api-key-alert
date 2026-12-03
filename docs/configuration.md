@@ -19,6 +19,7 @@ All options have an environment variable, so most apps never publish the config.
 | `API_KEY_ALERT_CHECK` | `false` | Schedule the [daily check](daily-check.md). |
 | `API_KEY_ALERT_CHECK_TIME` | `07:00` | Time of the daily check, the environment check and the missing keys check. |
 | `API_KEY_ALERT_ENVIRONMENT_CHECK` | `false` | Schedule the [environment check](environment-check.md). |
+| `API_KEY_ALERT_EXPECTED_ENV` | `production` | The `APP_ENV` the environment check expects, such as `staging` on a test server. |
 | `API_KEY_ALERT_REQUIRED_CHECK` | `false` | Schedule the [missing keys check](required-keys.md). |
 
 ## Services
@@ -55,7 +56,7 @@ The package ships `anthropic`, `google`, `messagebird`, `mollie` and `openai`. T
     'check' => (bool) env('API_KEY_ALERT_ENVIRONMENT_CHECK', false),
     'expected' => [
         'app.debug' => false,
-        'app.env' => 'production',
+        'app.env' => env('API_KEY_ALERT_EXPECTED_ENV') ?: 'production',
     ],
 ],
 ```

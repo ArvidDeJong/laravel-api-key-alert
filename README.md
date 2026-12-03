@@ -75,6 +75,8 @@ API_KEY_ALERT_CHECK=true
 API_KEY_ALERT_ENVIRONMENT_CHECK=true
 ```
 
+On a test server, add `API_KEY_ALERT_EXPECTED_ENV=staging` to expect `staging` instead of `production`.
+
 Get reminded while a key the app needs is empty on a server: list it under `required.keys` in the config (`'MOLLIE_KEY' => env('MOLLIE_KEY')`) and set
 
 ```dotenv
