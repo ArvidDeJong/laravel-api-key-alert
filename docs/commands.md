@@ -13,15 +13,15 @@ php artisan api-key-alert:status
 ```
 
 ```text
-+-------------+---------+---------------------+------------------------------------------------+
-| Service     | Status  | Since               | Reason                                         |
-+-------------+---------+---------------------+------------------------------------------------+
-| anthropic   | ok      |                     |                                                |
-| google      | failing | 2026-10-29 06:12:40 | This IP, site or mobile application is not ... |
-| messagebird | ok      |                     |                                                |
-| mollie      | ok      |                     |                                                |
-| openai      | ok      |                     |                                                |
-+-------------+---------+---------------------+------------------------------------------------+
++-------------+----------------+---------+---------------------+------------------------------------------------+
+| Service     | Key            | Status  | Since               | Reason                                         |
++-------------+----------------+---------+---------------------+------------------------------------------------+
+| anthropic   |                | ok      |                     |                                                |
+| google      | GOOGLE_KEY_PHP | failing | 2026-10-29 06:12:40 | This IP, site or mobile application is not ... |
+| messagebird |                | ok      |                     |                                                |
+| mollie      |                | ok      |                     |                                                |
+| openai      |                | ok      |                     |                                                |
++-------------+----------------+---------+---------------------+------------------------------------------------+
 ```
 
 The command reads the cache, so it costs no API calls and answers at once. It exits with a failure
@@ -37,17 +37,19 @@ php artisan api-key-alert:status --json
     "anthropic": {
         "status": "ok",
         "since": null,
-        "reason": null
+        "reason": null,
+        "key": null
     },
     "google": {
         "status": "failing",
         "since": "2026-10-29 06:12:40",
-        "reason": "This IP, site or mobile application is not authorized to use this API key. ..."
+        "reason": "This IP, site or mobile application is not authorized to use this API key. ...",
+        "key": "GOOGLE_KEY_PHP"
     }
 }
 ```
 
-In code, `ApiKeyAlert::failure('google')` returns a `Failure` object (`service`, `reason`, `since`)
+In code, `ApiKeyAlert::failure('google')` returns a `Failure` object (`service`, `reason`, `since`, `key`)
 or null, and `ApiKeyAlert::isFailing('google')` the bare yes or no.
 
 ## Send a test mail

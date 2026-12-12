@@ -103,13 +103,13 @@ it('runs with the daily check only when it is enabled', function () {
     config(['api-key-alert.required.keys.MESSAGE_BIRD_KEY' => '']);
 
     $this->artisan('api-key-alert:check')
-        ->expectsTable(['Service', 'Status', 'Detail'], [
-            ['anthropic', 'skipped', ''],
-            ['google', 'skipped', ''],
-            ['messagebird', 'skipped', ''],
-            ['mollie', 'skipped', ''],
-            ['openai', 'skipped', ''],
-            ['missing-keys', 'failed', 'Missing: MESSAGE_BIRD_KEY'],
+        ->expectsTable(['Service', 'Key', 'Status', 'Detail'], [
+            ['anthropic', '', 'skipped', ''],
+            ['google', '', 'skipped', ''],
+            ['messagebird', '', 'skipped', ''],
+            ['mollie', '', 'skipped', ''],
+            ['openai', '', 'skipped', ''],
+            ['missing-keys', '', 'failed', 'Missing: MESSAGE_BIRD_KEY'],
         ])
         ->assertFailed();
 
@@ -128,13 +128,13 @@ it('shows the missing keys in the status', function () {
     ApiKeyAlert::checkRequiredKeys();
 
     $this->artisan('api-key-alert:status')
-        ->expectsTable(['Service', 'Status', 'Since', 'Reason'], [
-            ['anthropic', 'ok', '', ''],
-            ['google', 'ok', '', ''],
-            ['messagebird', 'ok', '', ''],
-            ['mollie', 'ok', '', ''],
-            ['openai', 'ok', '', ''],
-            ['missing-keys', 'failing', now()->toDateTimeString(), 'Missing: MESSAGE_BIRD_KEY'],
+        ->expectsTable(['Service', 'Key', 'Status', 'Since', 'Reason'], [
+            ['anthropic', '', 'ok', '', ''],
+            ['google', '', 'ok', '', ''],
+            ['messagebird', '', 'ok', '', ''],
+            ['mollie', '', 'ok', '', ''],
+            ['openai', '', 'ok', '', ''],
+            ['missing-keys', '', 'failing', now()->toDateTimeString(), 'Missing: MESSAGE_BIRD_KEY'],
         ])
         ->assertFailed();
 });

@@ -87,3 +87,22 @@ ApiKeyAlert::inspectResponse('google', $status, $body, $url);
 The mail is sent after the response has gone to the visitor, right away in the console, or through
 the queue with `API_KEY_ALERT_MAIL_QUEUE=true`. If the mailer itself fails, that is logged; it never
 breaks the request that found the failure.
+
+## Which key failed
+
+A site often has more than one key for a service, such as a Google key for the browser and one for
+the server. The mail, `api-key-alert:check` and `api-key-alert:status` then name the key that was
+rejected, never its value. The package looks for the key the request was sent with (a `key`,
+`api_key` or `token` query parameter, an `Authorization`, `x-api-key` or `x-goog-api-key` header)
+and names it after:
+
+1. the environment variable that holds it, such as `GOOGLE_KEY_PHP`, when the `.env` is loaded
+   (with `config:cache` Laravel doesn't read it), or else its name under `required.keys`;
+2. the config key of the app that holds it, such as `services.google.maps_php_key`.
+
+When both are found the mail shows `GOOGLE_KEY_PHP (services.google.maps_php_key)`. A key that is
+in neither place, or a failure found through an exception without the request attached, gets the
+mail without a name, as before. To name a key yourself, pass it in the context:
+`ApiKeyAlert::failed('google', $reason, ['key' => 'GOOGLE_KEY_PHP'])`.
+
+The keys of one service still share one alert: the throttle and the recovery mail are per service.

@@ -43,6 +43,14 @@ final class Redactor
     }
 
     /**
+     * Whether a query parameter with this name carries a secret.
+     */
+    public static function isSecretParameter(string $name): bool
+    {
+        return in_array(strtolower($name), self::SECRET_PARAMETERS, true);
+    }
+
+    /**
      * @param  array<string, mixed>  $context
      * @return array<string, mixed>
      */

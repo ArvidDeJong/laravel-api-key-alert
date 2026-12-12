@@ -33,6 +33,7 @@ class StatusCommand extends Command
                 'status' => $failure === null ? 'ok' : 'failing',
                 'since' => $failure?->since,
                 'reason' => $failure?->reason,
+                'key' => $failure?->key,
             ];
         }
 
@@ -41,8 +42,8 @@ class StatusCommand extends Command
         if ($this->option('json')) {
             $this->line((string) json_encode($status, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         } else {
-            $this->table(['Service', 'Status', 'Since', 'Reason'], array_map(
-                fn (string $service, array $row): array => [$service, $row['status'], $row['since'] ?? '', $row['reason'] ?? ''],
+            $this->table(['Service', 'Key', 'Status', 'Since', 'Reason'], array_map(
+                fn (string $service, array $row): array => [$service, $row['key'] ?? '', $row['status'], $row['since'] ?? '', $row['reason'] ?? ''],
                 array_keys($status),
                 $status,
             ));

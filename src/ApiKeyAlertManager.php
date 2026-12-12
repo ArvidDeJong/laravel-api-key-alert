@@ -14,6 +14,7 @@ use Darvis\LaravelApiKeyAlert\Support\ApiKeyAlertConfig;
 use Darvis\LaravelApiKeyAlert\Support\CheckResult;
 use Darvis\LaravelApiKeyAlert\Support\CheckStatus;
 use Darvis\LaravelApiKeyAlert\Support\Failure;
+use Darvis\LaravelApiKeyAlert\Support\KeyName;
 use Darvis\LaravelApiKeyAlert\Support\Redactor;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Events\ResponseReceived;
@@ -59,7 +60,8 @@ class ApiKeyAlertManager
     private bool $httpMuted = false;
 
     /**
-     * Report a rejected key by hand.
+     * Report a rejected key by hand. A "key" in the context names the key that failed, such as
+     * "GOOGLE_KEY_PHP", for a service with more than one key; never pass the key itself.
      *
      * @param  array<string, mixed>  $context
      */
@@ -75,10 +77,11 @@ class ApiKeyAlertManager
             $reason = Redactor::text($reason);
             $context = Redactor::context($context);
 
-            Cache::add($this->downKey($service), [
+            Cache::add($this->downKey($service), array_filter([
+                'key' => is_string($context['key'] ?? null) ? $context['key'] : null,
                 'reason' => $reason,
                 'since' => now()->toDateTimeString(),
-            ], now()->addDays(30));
+            ], fn (mixed $value): bool => $value !== null), now()->addDays(30));
 
             // Cache::add is atomic, so of two requests failing at once only one sends the mail.
             $alerted = Cache::add($this->throttleKey($service), true, now()->addMinutes(ApiKeyAlertConfig::throttleMinutes()));
@@ -119,12 +122,13 @@ class ApiKeyAlertManager
             Cache::forget($this->throttleKey($service));
 
             $since = is_string($down['since'] ?? null) ? $down['since'] : null;
+            $key = is_string($down['key'] ?? null) ? ['key' => $down['key']] : [];
 
             event(new ApiKeyRecovered($service, $since));
 
             Log::info("API key alert: {$service} accepts the API key again");
 
-            $this->deliver($this->recoveredMail($service, $since, $this->environment()));
+            $this->deliver($this->recoveredMail($service, $since, $key + $this->environment()));
         } catch (Throwable $e) {
             $this->logOwnError($e);
         } finally {
@@ -155,6 +159,7 @@ class ApiKeyAlertManager
             $service,
             is_string($down['reason'] ?? null) ? $down['reason'] : '',
             is_string($down['since'] ?? null) ? $down['since'] : null,
+            is_string($down['key'] ?? null) ? $down['key'] : null,
         );
     }
 
@@ -194,14 +199,15 @@ class ApiKeyAlertManager
         try {
             $result = $callback();
         } catch (Throwable $e) {
-            $reason = $this->classify($e, $service)['reason'] ?? null;
+            $failure = $this->classify($e, $service);
+            $reason = $failure['reason'] ?? null;
 
             if ($reason === null && $reportAll) {
                 $reason = $this->messageOf($e);
             }
 
             if ($reason !== null) {
-                $this->failed($service, $reason, ['exception' => $e::class]);
+                $this->failed($service, $reason, array_filter(['key' => $failure['key'] ?? null]) + ['exception' => $e::class]);
             }
 
             throw $e;
@@ -218,19 +224,7 @@ class ApiKeyAlertManager
      */
     public function inspectResponse(string $service, int $status, string $body, ?string $url = null): bool
     {
-        $reason = ApiKeyAlertConfig::detectorFor($service)->detect($status, $body);
-
-        if ($reason !== null) {
-            $this->failed($service, $reason, array_filter(['url' => $url, 'status' => $status]));
-
-            return false;
-        }
-
-        if ($status >= 200 && $status < 300) {
-            $this->recovered($service);
-        }
-
-        return true;
+        return $this->inspect($service, $status, $body, $url, $url !== null ? KeyName::fromRequest($url) : null);
     }
 
     /**
@@ -244,6 +238,11 @@ class ApiKeyAlertManager
             return new CheckResult($service, CheckStatus::Skipped);
         }
 
+        $key = KeyName::fromRequest(
+            $check['url'].'?'.http_build_query($check['query']),
+            $check['headers'] + ($check['token'] !== null ? ['Authorization' => 'Bearer '.$check['token']] : []),
+        );
+
         $request = Http::timeout(15)->withHeaders($check['headers'])->withQueryParameters($check['query']);
 
         if ($check['token'] !== null) {
@@ -255,7 +254,7 @@ class ApiKeyAlertManager
         try {
             $response = $request->send($check['method'], $check['url']);
         } catch (ConnectionException $e) {
-            return new CheckResult($service, CheckStatus::Inconclusive, Redactor::text($e->getMessage()));
+            return new CheckResult($service, CheckStatus::Inconclusive, Redactor::text($e->getMessage()), $key);
         } finally {
             $this->httpMuted = false;
         }
@@ -263,18 +262,18 @@ class ApiKeyAlertManager
         $reason = ApiKeyAlertConfig::detectorFor($service)->detect($response->status(), $response->body());
 
         if ($reason !== null) {
-            $this->failed($service, $reason, ['url' => $check['url'], 'status' => $response->status(), 'source' => 'daily check']);
+            $this->failed($service, $reason, array_filter(['key' => $key]) + ['url' => $check['url'], 'status' => $response->status(), 'source' => 'daily check']);
 
-            return new CheckResult($service, CheckStatus::Failed, Redactor::text($reason));
+            return new CheckResult($service, CheckStatus::Failed, Redactor::text($reason), $key);
         }
 
         if ($response->successful()) {
             $this->recovered($service);
 
-            return new CheckResult($service, CheckStatus::Ok);
+            return new CheckResult($service, CheckStatus::Ok, null, $key);
         }
 
-        return new CheckResult($service, CheckStatus::Inconclusive, "HTTP {$response->status()}");
+        return new CheckResult($service, CheckStatus::Inconclusive, "HTTP {$response->status()}", $key);
     }
 
     /**
@@ -362,7 +361,9 @@ class ApiKeyAlertManager
             $service = ApiKeyAlertConfig::serviceForHost((string) parse_url($url, PHP_URL_HOST));
 
             if ($service !== null) {
-                $this->inspectResponse($service, $event->response->status(), $event->response->body(), $url);
+                $key = KeyName::fromRequest($url, $event->request->headers());
+
+                $this->inspect($service, $event->response->status(), $event->response->body(), $url, $key);
             }
         } catch (Throwable $e) {
             $this->logOwnError($e);
@@ -384,7 +385,7 @@ class ApiKeyAlertManager
             $failure = $this->classify($exception);
 
             if ($failure !== null) {
-                $this->failed($failure['service'], $failure['reason'], ['exception' => $exception::class]);
+                $this->failed($failure['service'], $failure['reason'], array_filter(['key' => $failure['key']]) + ['exception' => $exception::class]);
             }
         } catch (Throwable $e) {
             $this->logOwnError($e);
@@ -392,57 +393,87 @@ class ApiKeyAlertManager
     }
 
     /**
+     * Inspect a response with the name of the key it was sent with, when known.
+     */
+    private function inspect(string $service, int $status, string $body, ?string $url, ?string $key): bool
+    {
+        $reason = ApiKeyAlertConfig::detectorFor($service)->detect($status, $body);
+
+        if ($reason !== null) {
+            $this->failed($service, $reason, array_filter(['key' => $key, 'url' => $url, 'status' => $status]));
+
+            return false;
+        }
+
+        if ($status >= 200 && $status < 300) {
+            $this->recovered($service);
+        }
+
+        return true;
+    }
+
+    /**
      * Recognise a rejected key in an exception: the HTTP response it carries, or a class listed
-     * under a service's "exceptions".
+     * under a service's "exceptions". "key" is the name of the key, when the request is attached.
      *
-     * @return array{service: string, reason: string}|null
+     * @return array{service: string, reason: string, key: string|null}|null
      */
     protected function classify(Throwable $exception, ?string $service = null): ?array
     {
-        [$status, $body, $host] = $this->responseOf($exception);
+        [$status, $body, $host, $key] = $this->responseOf($exception);
 
         if ($status !== null) {
             $service ??= ApiKeyAlertConfig::serviceForHost($host);
             $reason = $service !== null ? ApiKeyAlertConfig::detectorFor($service)->detect($status, $body) : null;
 
             if ($service !== null && $reason !== null) {
-                return ['service' => $service, 'reason' => $reason];
+                return ['service' => $service, 'reason' => $reason, 'key' => $key];
             }
         }
 
         $listedFor = ApiKeyAlertConfig::serviceForException($exception);
 
         if ($listedFor !== null && ($service === null || $service === $listedFor)) {
-            return ['service' => $listedFor, 'reason' => $this->messageOf($exception)];
+            return ['service' => $listedFor, 'reason' => $this->messageOf($exception), 'key' => $key];
         }
 
         return null;
     }
 
     /**
-     * The status, body and host of the HTTP response an exception carries, if any.
+     * The status, body and host of the HTTP response an exception carries, and the name of the
+     * key the request was sent with, if any.
      *
-     * @return array{0: int|null, 1: string, 2: string}
+     * @return array{0: int|null, 1: string, 2: string, 3: string|null}
      */
     private function responseOf(Throwable $exception): array
     {
         if ($exception instanceof RequestException) {
             $response = $exception->response;
+            $uri = $response->effectiveUri();
 
-            return [$response->status(), $response->body(), (string) $response->effectiveUri()?->getHost()];
+            return [$response->status(), $response->body(), (string) $uri?->getHost(), $uri !== null ? KeyName::fromRequest((string) $uri) : null];
         }
 
         // Guzzle and the SDKs built on it (Mollie, for one) attach the PSR-7 request and response.
         $response = method_exists($exception, 'getResponse') ? $exception->getResponse() : null;
 
         if (! $response instanceof ResponseInterface) {
-            return [null, '', ''];
+            return [null, '', '', null];
         }
 
         $request = method_exists($exception, 'getRequest') ? $exception->getRequest() : null;
-        $host = $request instanceof RequestInterface ? $request->getUri()->getHost() : '';
 
-        return [$response->getStatusCode(), (string) $response->getBody(), $host];
+        if (! $request instanceof RequestInterface) {
+            return [$response->getStatusCode(), (string) $response->getBody(), '', null];
+        }
+
+        return [
+            $response->getStatusCode(),
+            (string) $response->getBody(),
+            $request->getUri()->getHost(),
+            KeyName::fromRequest((string) $request->getUri(), $request->getHeaders()),
+        ];
     }
 
     private function messageOf(Throwable $exception): string

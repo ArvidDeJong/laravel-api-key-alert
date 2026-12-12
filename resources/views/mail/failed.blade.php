@@ -1,5 +1,6 @@
+@php($key = $context['key'] ?? null)
 <x-mail::message>
-# {{ __('api-key-alert::mail.failed.heading', ['service' => $service]) }}
+# {{ __('api-key-alert::mail.failed.'.($key !== null ? 'heading_with_key' : 'heading'), ['key' => (string) $key, 'service' => $service]) }}
 
 {{ __('api-key-alert::mail.failed.intro', ['service' => $service, 'app' => $context['app'] ?? '']) }}
 

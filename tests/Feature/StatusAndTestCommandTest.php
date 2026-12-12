@@ -19,12 +19,12 @@ beforeEach(function () {
 
 it('shows every service as ok when no key failed', function () {
     $this->artisan('api-key-alert:status')
-        ->expectsTable(['Service', 'Status', 'Since', 'Reason'], [
-            ['anthropic', 'ok', '', ''],
-            ['google', 'ok', '', ''],
-            ['messagebird', 'ok', '', ''],
-            ['mollie', 'ok', '', ''],
-            ['openai', 'ok', '', ''],
+        ->expectsTable(['Service', 'Key', 'Status', 'Since', 'Reason'], [
+            ['anthropic', '', 'ok', '', ''],
+            ['google', '', 'ok', '', ''],
+            ['messagebird', '', 'ok', '', ''],
+            ['mollie', '', 'ok', '', ''],
+            ['openai', '', 'ok', '', ''],
         ])
         ->assertSuccessful();
 });
@@ -34,12 +34,12 @@ it('shows a failing key with its reason and exits with a failure', function () {
     ApiKeyAlert::failed('openai', 'Incorrect API key provided: sk-abc123def456ghi789');
 
     $this->artisan('api-key-alert:status')
-        ->expectsTable(['Service', 'Status', 'Since', 'Reason'], [
-            ['anthropic', 'ok', '', ''],
-            ['google', 'ok', '', ''],
-            ['messagebird', 'ok', '', ''],
-            ['mollie', 'ok', '', ''],
-            ['openai', 'failing', '2026-10-29 09:00:00', 'Incorrect API key provided: [redacted]'],
+        ->expectsTable(['Service', 'Key', 'Status', 'Since', 'Reason'], [
+            ['anthropic', '', 'ok', '', ''],
+            ['google', '', 'ok', '', ''],
+            ['messagebird', '', 'ok', '', ''],
+            ['mollie', '', 'ok', '', ''],
+            ['openai', '', 'failing', '2026-10-29 09:00:00', 'Incorrect API key provided: [redacted]'],
         ])
         ->assertFailed();
 });
@@ -55,8 +55,8 @@ it('prints the status as JSON', function () {
 
     $status = json_decode(Artisan::output(), true);
 
-    expect($status['mollie'])->toBe(['status' => 'failing', 'since' => '2026-10-29 09:00:00', 'reason' => 'Unauthorized'])
-        ->and($status['openai'])->toBe(['status' => 'ok', 'since' => null, 'reason' => null]);
+    expect($status['mollie'])->toBe(['status' => 'failing', 'since' => '2026-10-29 09:00:00', 'reason' => 'Unauthorized', 'key' => null])
+        ->and($status['openai'])->toBe(['status' => 'ok', 'since' => null, 'reason' => null, 'key' => null]);
 });
 
 it('describes a failure and forgets it on recovery', function () {
