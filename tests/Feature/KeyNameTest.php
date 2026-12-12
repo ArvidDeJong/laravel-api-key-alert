@@ -7,8 +7,8 @@ use Darvis\LaravelApiKeyAlert\Support\KeyName;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
-const PHP_KEY = 'AIzaSyA1234567890abcdefghijklmnopqrstuv';
-const JS_KEY = 'AIzaSyB1234567890abcdefghijklmnopqrstuv';
+const PHP_KEY = 'test-php-key-0000000000';
+const JS_KEY = 'test-js-key-0000000000';
 
 beforeEach(function () {
     config([
@@ -58,7 +58,7 @@ it('names the key a passive request was sent with', function () {
     Http::get('https://maps.googleapis.com/maps/api/geocode/json', ['address' => 'Amsterdam', 'key' => PHP_KEY]);
 
     Mail::assertSent(ApiKeyFailedMail::class, fn (ApiKeyFailedMail $mail) => $mail->context['key'] === 'services.google.maps_php_key'
-        && ! str_contains(json_encode($mail->context), 'AIzaSy'));
+        && ! str_contains(json_encode($mail->context), PHP_KEY));
 });
 
 it('names a key sent in a header', function () {
@@ -73,7 +73,7 @@ it('names a key sent in a header', function () {
 it('keeps the old wording when the key is unknown', function () {
     Http::fake(['maps.googleapis.com/*' => Http::response($this->googleRequestDenied())]);
 
-    Http::get('https://maps.googleapis.com/maps/api/geocode/json', ['key' => 'AIzaSyC1234567890abcdefghijklmnopqrstuv']);
+    Http::get('https://maps.googleapis.com/maps/api/geocode/json', ['key' => 'test-unknown-key-0000000000']);
 
     Mail::assertSent(ApiKeyFailedMail::class, fn (ApiKeyFailedMail $mail) => $mail->key() === null
         && ! array_key_exists('key', $mail->context)
