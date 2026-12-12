@@ -84,14 +84,17 @@ php artisan api-key-alert:check google openai
 ```
 
 ```text
-+---------+---------+------------------------------------------------------------+
-| Service | Status  | Detail                                                     |
-+---------+---------+------------------------------------------------------------+
-| google  | failed  | This IP, site or mobile application is not authorized ...  |
-| mollie  | skipped |                                                            |
-| openai  | ok      |                                                            |
-+---------+---------+------------------------------------------------------------+
++---------+------------------------------+---------+------------------------------------------------------------+
+| Service | Key                          | Status  | Detail                                                     |
++---------+------------------------------+---------+------------------------------------------------------------+
+| google  | services.google.maps_php_key | failed  | This IP, site or mobile application is not authorized ...  |
+| mollie  |                              | skipped |                                                            |
+| openai  | OPENAI_API_KEY               | ok      |                                                            |
++---------+------------------------------+---------+------------------------------------------------------------+
 ```
+
+The Key column names the key the check was sent with; see
+[Which key failed](detection.md#which-key-failed).
 
 The command exits with a failure when a key is rejected. A service that cannot be reached, or
 answers with something that says nothing about the key (a 500), is `inconclusive` and sends no alert.

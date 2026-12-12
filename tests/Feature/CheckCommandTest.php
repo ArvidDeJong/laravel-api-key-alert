@@ -23,8 +23,8 @@ it('reports a rejected key once and exits with a failure', function () {
     Http::fake(['maps.googleapis.com/*' => Http::response($this->googleRequestDenied())]);
 
     $this->artisan('api-key-alert:check', ['service' => ['google']])
-        ->expectsTable(['Service', 'Status', 'Detail'], [[
-            'google', 'failed', $this->googleRequestDenied()['error_message'],
+        ->expectsTable(['Service', 'Key', 'Status', 'Detail'], [[
+            'google', '', 'failed', $this->googleRequestDenied()['error_message'],
         ]])
         ->assertFailed();
 
@@ -44,9 +44,9 @@ it('sends the token as a bearer token', function () {
 
 it('skips services without a key', function () {
     $this->artisan('api-key-alert:check', ['service' => ['mollie', 'messagebird']])
-        ->expectsTable(['Service', 'Status', 'Detail'], [
-            ['mollie', 'skipped', ''],
-            ['messagebird', 'skipped', ''],
+        ->expectsTable(['Service', 'Key', 'Status', 'Detail'], [
+            ['mollie', '', 'skipped', ''],
+            ['messagebird', '', 'skipped', ''],
         ])
         ->assertSuccessful();
 

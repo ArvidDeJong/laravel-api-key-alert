@@ -91,17 +91,17 @@ it('runs with the daily check only when it is enabled', function () {
     config(['app.env' => 'local']);
 
     $this->artisan('api-key-alert:check', ['service' => ['mollie']])
-        ->expectsTable(['Service', 'Status', 'Detail'], [['mollie', 'skipped', '']])
+        ->expectsTable(['Service', 'Key', 'Status', 'Detail'], [['mollie', '', 'skipped', '']])
         ->assertSuccessful();
 
     $this->artisan('api-key-alert:check')
-        ->expectsTable(['Service', 'Status', 'Detail'], [
-            ['anthropic', 'skipped', ''],
-            ['google', 'skipped', ''],
-            ['messagebird', 'skipped', ''],
-            ['mollie', 'skipped', ''],
-            ['openai', 'skipped', ''],
-            ['environment', 'failed', 'app.env is "local", expected "production"'],
+        ->expectsTable(['Service', 'Key', 'Status', 'Detail'], [
+            ['anthropic', '', 'skipped', ''],
+            ['google', '', 'skipped', ''],
+            ['messagebird', '', 'skipped', ''],
+            ['mollie', '', 'skipped', ''],
+            ['openai', '', 'skipped', ''],
+            ['environment', '', 'failed', 'app.env is "local", expected "production"'],
         ])
         ->assertFailed();
 
@@ -120,13 +120,13 @@ it('shows the environment in the status', function () {
     ApiKeyAlert::checkEnvironment();
 
     $this->artisan('api-key-alert:status')
-        ->expectsTable(['Service', 'Status', 'Since', 'Reason'], [
-            ['anthropic', 'ok', '', ''],
-            ['google', 'ok', '', ''],
-            ['messagebird', 'ok', '', ''],
-            ['mollie', 'ok', '', ''],
-            ['openai', 'ok', '', ''],
-            ['environment', 'failing', now()->toDateTimeString(), 'app.debug is true, expected false'],
+        ->expectsTable(['Service', 'Key', 'Status', 'Since', 'Reason'], [
+            ['anthropic', '', 'ok', '', ''],
+            ['google', '', 'ok', '', ''],
+            ['messagebird', '', 'ok', '', ''],
+            ['mollie', '', 'ok', '', ''],
+            ['openai', '', 'ok', '', ''],
+            ['environment', '', 'failing', now()->toDateTimeString(), 'app.debug is true, expected false'],
         ])
         ->assertFailed();
 });

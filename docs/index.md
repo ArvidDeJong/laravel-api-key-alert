@@ -24,7 +24,7 @@ That is the whole setup for Google, OpenAI, Anthropic, Mollie and MessageBird.
 
 ## What you get
 
-- **A mail per broken key**: the service, the provider's reason, the request (key removed), the
+- **A mail per broken key**: the service, which key (by name), the provider's reason, the request (key removed), the
   server and the environment. At most one per service per six hours.
 - **A mail when it works again**, so you know the fix landed.
 - **Four ways to find out**, each one optional:

@@ -4,10 +4,12 @@ return [
 
     'failed' => [
         'heading' => 'The :service API key no longer works',
+        'heading_with_key' => 'The :service API key :key no longer works',
         'intro' => ':service rejected the API key of :app. The provider gave this reason:',
         'next_steps' => 'Check the key and its restrictions (allowed IP addresses, referrers and enabled APIs) and the billing of the account. The reason above often names the IP address the request came from.',
         'next_steps_heading' => 'What to check',
         'subject' => '[:app] The :service API key no longer works',
+        'subject_with_key' => '[:app] The :service API key :key no longer works',
         'throttle' => 'You get at most one mail per hour about this service, and a mail once the key works again.|You get at most one mail per :hours hours about this service, and a mail once the key works again.',
     ],
 
@@ -34,6 +36,7 @@ return [
         'app_url' => 'URL',
         'environment' => 'Environment',
         'exception' => 'Exception',
+        'key' => 'Key',
         'server' => 'Server',
         'source' => 'Found by',
         'status' => 'HTTP status',
@@ -60,9 +63,11 @@ return [
 
     'recovered' => [
         'heading' => 'The :service API key works again',
+        'heading_with_key' => 'The :service API key :key works again',
         'intro' => ':service accepts the API key of :app again.',
         'since' => 'It was rejected from :since.',
         'subject' => '[:app] The :service API key works again',
+        'subject_with_key' => '[:app] The :service API key :key works again',
     ],
 
 ];

@@ -40,10 +40,10 @@ class CheckCommand extends Command
             };
             $failed = $failed || $result->status === CheckStatus::Failed;
 
-            $rows[] = [$service, $result->status->value, $result->detail ?? ''];
+            $rows[] = [$service, $result->key ?? '', $result->status->value, $result->detail ?? ''];
         }
 
-        $this->table(['Service', 'Status', 'Detail'], $rows);
+        $this->table(['Service', 'Key', 'Status', 'Detail'], $rows);
 
         return $failed ? self::FAILURE : self::SUCCESS;
     }

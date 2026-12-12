@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-12
+
+### Added
+- The alert names the key that was rejected, never its value: the environment variable (when the
+  `.env` is loaded) or the name under `required.keys`, and the config key of the app that holds it,
+  such as `GOOGLE_KEY_PHP (services.google.maps_php_key)`. It is found from the key the request was
+  sent with (query parameter or header), so a site with several keys for one service sees which one
+  failed. Pass `['key' => '…']` in the context of `failed()` to name it yourself.
+- `CheckResult::$key` and `Failure::$key`, and `key()` on `ApiKeyFailedMail` and `ApiKeyRecoveredMail`.
+
+### Changed
+- The subject and heading of the failed and recovered mails name the key when it is known, and the
+  mail lists it as "Key". Without a known key the wording is unchanged.
+- `api-key-alert:check` and `api-key-alert:status` show a Key column, and `status --json` has a
+  `key` field per service.
+
 ## [1.2.0] - 2026-11-25
 
 ### Added
@@ -59,7 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Mails in English and Dutch.
 - Laravel Boost guideline and skill.
 
-[Unreleased]: https://github.com/ArvidDeJong/laravel-api-key-alert/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/ArvidDeJong/laravel-api-key-alert/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/ArvidDeJong/laravel-api-key-alert/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ArvidDeJong/laravel-api-key-alert/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/ArvidDeJong/laravel-api-key-alert/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/ArvidDeJong/laravel-api-key-alert/releases/tag/v1.0.0

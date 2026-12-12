@@ -23,9 +23,10 @@ class ApiKeyRecoveredMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: __('api-key-alert::mail.recovered.subject', [
-                'service' => $this->service,
+            subject: __('api-key-alert::mail.recovered.'.($this->key() !== null ? 'subject_with_key' : 'subject'), [
                 'app' => (string) config('app.name'),
+                'key' => (string) $this->key(),
+                'service' => $this->service,
             ]),
         );
     }
@@ -33,5 +34,15 @@ class ApiKeyRecoveredMail extends Mailable
     public function content(): Content
     {
         return new Content(markdown: 'api-key-alert::mail.recovered');
+    }
+
+    /**
+     * The name of the key that failed, such as "GOOGLE_KEY_PHP", when known.
+     */
+    public function key(): ?string
+    {
+        $key = $this->context['key'] ?? null;
+
+        return is_string($key) && $key !== '' ? $key : null;
     }
 }
